@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMM-календарь команды</title>
+<style>
+:root{--ink:#12223F;--muted:#6B7A99;--blue:#2559E8;--blue-d:#1B44B8;--blue-s:#EAF0FF;--gold:#F0B323;--gold-d:#9A6D00;--gold-s:#FFF5D6;--line:#E3E8F2;--bg:#F7F9FD;--red:#C8402F;--r:10px}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+a{color:var(--blue)}
+h1,h2,h3{margin:0}
+.btn{border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 14px}
+.btn:hover{border-color:var(--blue);color:var(--blue)}
+.btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.primary:hover{background:var(--blue-d);color:#fff}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#3a2a00;font-weight:600}
+.btn.danger:hover{border-color:var(--red);color:var(--red)}
+.btn.sm{padding:3px 10px;font-size:13px}
+header{background:#fff;border-bottom:3px solid var(--gold);display:flex;align-items:center;gap:20px;padding:0 20px;min-height:58px;flex-wrap:wrap}
+.brand{font-weight:700;font-size:18px;color:var(--blue)}
+nav{display:flex;gap:4px;flex:1;flex-wrap:wrap}
+nav button{border:0;background:none;padding:18px 12px 15px;border-bottom:3px solid transparent;margin-bottom:-3px;color:var(--muted)}
+nav button.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:600}
+.who{display:flex;align-items:center;gap:10px;font-size:14px}
+main{max-width:1200px;margin:0 auto;padding:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.muted{color:var(--muted)}
+.badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:20px;background:var(--blue-s);color:var(--blue-d)}
+.badge.admin{background:var(--gold-s);color:var(--gold-d)}
+/* календарь */
+.cal-wrap{display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start}
+.cal-head{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.cal-head h2{font-size:22px;min-width:190px}
+.cal-head .sp{flex:1}
+.wd,.grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.wd div{text-align:center;color:var(--muted);font-size:13px;padding:4px 0 8px}
+.grid{border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.cell{min-height:104px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:5px;cursor:pointer;overflow:hidden;background:#fff}
+.cell:hover{background:var(--blue-s)}
+.cell.off{background:#FAFBFE}.cell.off .n{color:#B5BFD3}
+.cell.has{background:var(--gold-s);box-shadow:inset 0 3px 0 var(--gold)}
+.cell.has:hover{background:#FFEFC0}
+.cell.sel{outline:2px solid var(--blue);outline-offset:-2px}
+.n{display:inline-flex;width:24px;height:24px;align-items:center;justify-content:center;border-radius:50%;font-size:13px;margin-bottom:2px}
+.cell.today .n{background:var(--blue);color:#fff;font-weight:700}
+.chip{display:flex;align-items:center;gap:4px;font-size:12px;padding:1px 5px;margin-top:2px;border-radius:4px;background:#fff;border-left:3px solid var(--blue);white-space:nowrap;overflow:hidden}
+.chip .tx{overflow:hidden;text-overflow:ellipsis}
+.chip.t-post{border-left-color:var(--gold)}
+.chip.t-task{border-left-color:#8FA2C8}
+.more{font-size:12px;color:var(--muted);padding-left:5px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-top:12px;align-items:center}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+/* значки статуса: «не начато» — без значка */
+.ic{display:inline-flex;width:14px;height:14px;border-radius:50%;flex:none;align-items:center;justify-content:center;font-size:10px;line-height:1}
+.ic.progress{border:2px solid var(--blue);background:linear-gradient(90deg,var(--blue) 50%,#fff 50%)}
+.ic.done{background:var(--blue);color:#fff;font-weight:700}
+.ic.big{width:18px;height:18px;font-size:12px}
+.day h3{font-size:18px;margin-bottom:12px}
+.row{display:block;width:100%;text-align:left;border:1px solid var(--line);border-left:4px solid var(--blue);background:#fff;border-radius:8px;padding:9px 11px;margin-bottom:8px}
+.row:hover{border-color:var(--blue);background:var(--blue-s)}
+.row.t-post{border-left-color:var(--gold)}.row.t-task{border-left-color:#8FA2C8}
+.row .t{display:flex;gap:8px;align-items:center;font-weight:600}
+.row .m{font-size:13px;color:var(--muted);margin-top:3px}
+.late{color:var(--red);font-weight:600}
+.empty{color:var(--muted);padding:18px 4px}
+/* модальное окно */
+#modal:empty{display:none}
+#modal{position:fixed;inset:0;background:rgba(18,34,63,.45);display:flex;align-items:flex-start;justify-content:center;padding:30px 12px;overflow:auto;z-index:10}
+.modal{background:#fff;border-radius:14px;width:100%;max-width:640px;padding:22px;border-top:5px solid var(--gold)}
+.modal h2{font-size:21px;margin-bottom:4px}
+.sec{margin-top:16px}
+.sec h4{margin:0 0 4px;font-size:13px;color:var(--muted);font-weight:600}
+.txt{white-space:pre-wrap;word-break:break-word;background:var(--bg);border-radius:8px;padding:10px 12px}
+.statusbar{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.statusbar .btn.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.cm{padding:9px 0;border-bottom:1px solid var(--line)}
+.cm b{font-size:14px}.cm small{color:var(--muted);margin-left:6px}
+.cm p{margin:3px 0 0;white-space:pre-wrap;word-break:break-word}
+form.inline{display:flex;gap:8px;margin-top:10px}
+form.inline textarea{flex:1;min-height:44px;resize:vertical}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff}
+input:focus,select:focus,textarea:focus{border-color:var(--blue)}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.checks{display:flex;flex-wrap:wrap;gap:6px 14px}
+.checks label{display:flex;align-items:center;gap:6px;margin:0;color:var(--ink);font-size:14px}
+.checks input{width:auto}
+.actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+/* страницы */
+.grid3{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.person{cursor:pointer}.person:hover{border-color:var(--blue)}
+.ava{width:44px;height:44px;border-radius:50%;background:var(--blue);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;flex:none}
+.ava.g{background:var(--gold);color:#3a2a00}
+.pr{display:flex;gap:14px;align-items:center;margin-bottom:16px}
+.pr h2{font-size:22px}
+.bar{height:12px;border-radius:6px;background:var(--blue-s);overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:var(--gold)}
+.stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+.stat .big{font-size:30px;font-weight:700;color:var(--blue)}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+th{font-size:13px;color:var(--muted);font-weight:600}
+.chat-list{height:52vh;overflow:auto;padding:4px}
+.msg{margin-bottom:10px;max-width:80%}
+.msg .b{background:var(--bg);border-radius:12px;padding:8px 12px;white-space:pre-wrap;word-break:break-word}
+.msg.mine{margin-left:auto}.msg.mine .b{background:var(--blue-s)}
+.msg small{color:var(--muted);font-size:12px}
+.auth{max-width:400px;margin:7vh auto;padding:0 14px}
+.auth .card{border-top:5px solid var(--gold)}
+.tabs{display:flex;gap:6px;margin:14px 0 4px}
+.tabs button{flex:1;padding:8px;border:1px solid var(--line);background:#fff;border-radius:8px}
+.tabs button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:8px;z-index:20;display:none}
+h3.sub{margin:20px 0 10px;font-size:16px}
+@media(max-width:900px){.cal-wrap{grid-template-columns:1fr}}
+@media(max-width:700px){main{padding:12px}.cell{min-height:64px;padding:3px}.chip{padding:0;height:6px;border-left-width:0;background:var(--blue);border-radius:3px}.chip.t-post{background:var(--gold)}.chip.t-task{background:#8FA2C8}.chip .tx,.chip .ic,.more{display:none}.two{grid-template-columns:1fr}.who span.nm{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="modal"></div>
+<div id="toast"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const linkify=s=>esc(s).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+const POS={director:'Директор',smm:'СММ-менеджер',videographer:'Видеограф',designer:'Дизайнер',marketer:'Маркетолог'};
+const TYPES={video:'Видео',post:'Пост',task:'Задача'};
+const ST={todo:'Не начато',progress:'В процессе',done:'Готово'};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const dm=s=>s?s.slice(8,10)+'.'+s.slice(5,7):'';
+const dmy=s=>s?dm(s)+'.'+s.slice(0,4):'';
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const monthName=d=>cap(d.toLocaleDateString('ru-RU',{month:'long',year:'numeric'}));
+const todayIso=()=>iso(new Date());
+
+let S={me:null,users:[],items:[],comments:[],messages:[]};
+let view='calendar',cur=new Date(),selDate=todayIso(),profileId=null,statsPeriod='month',modal=null,authMode='login',sig='';
+const drafts={};
+cur.setDate(1);
+
+const U=id=>S.users.find(u=>u.id===id);
+const isAdmin=()=>S.me&&S.me.role==='admin';
+const overdue=i=>i.status!=='done'&&i.deadline&&i.deadline<todayIso();
+const icon=(s,big)=>s==='done'?`<span class="ic done ${big?'big':''}" title="Готово">✓</span>`:s==='progress'?`<span class="ic progress ${big?'big':''}" title="В процессе"></span>`:'';
+const ini=n=>n.split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+const names=i=>i.assignees.map(id=>U(id)?.name).filter(Boolean).join(', ')||'не назначен';
+const when=t=>{const d=new Date(t);return dm(iso(d))+' '+d.toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})};
+
+async function api(method,url,body){
+  const r=await fetch(url,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){
+    if(r.status===401&&S.me){S.me=null;sig='';render()}
+    throw new Error(j.error||'Ошибка');
+  }
+  return j;
+}
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3500)}
+async function load(){
+  const s=await api('GET','/api/state');
+  const g=JSON.stringify(s);
+  if(g===sig)return;
+  sig=g;Object.assign(S,s);render();
+}
+const act=async fn=>{try{await fn();await load()}catch(e){toast(e.message)}};
+
+/* ---------- отрисовка ---------- */
+function render(){
+  const af=document.activeElement,key=af&&af.dataset&&af.dataset.draft,pos=af&&af.selectionStart;
+  const cl=$('.chat-list'),stick=!cl||cl.scrollTop+cl.clientHeight>=cl.scrollHeight-40;
+  $('#app').innerHTML=S.me?shell():authHTML();
+  if(!S.me)modal=null;
+  if(!modal||modal.type==='item')renderModal();
+  document.querySelectorAll('#app [data-draft]').forEach(e=>e.value=drafts[e.dataset.draft]||'');
+  if(key){const e=document.querySelector(`[data-draft="${key}"]`);if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch{}}}
+  const c=$('.chat-list');if(c&&stick)c.scrollTop=c.scrollHeight;
+}
+function authHTML(){
+  const reg=authMode==='register';
+  return `<div class="auth"><div class="card">
+  <h1 style="color:var(--blue)">SMM-календарь</h1><div class="muted">Один общий план для всей команды</div>
+  <div class="tabs"><button data-act="auth" data-m="login" class="${reg?'':'on'}">Вход</button><button data-act="auth" data-m="register" class="${reg?'on':''}">Регистрация</button></div>
+  <form data-form="auth">
+   ${reg?`<label>Имя и фамилия</label><input name="name" required maxlength="60" autocomplete="name">`:''}
+   <label>Логин</label><input name="login" required autocomplete="username" autocapitalize="off">
+   <label>Пароль${reg?' (минимум 6 символов)':''}</label><input name="password" type="password" required autocomplete="${reg?'new-password':'current-password'}">
+   ${reg?`<label>Должность</label><select name="position">${Object.entries(POS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select>
+   <label>Код команды (спросите у СММ-менеджера)</label><input name="code" required autocapitalize="off">`:''}
+   <div class="actions"><button class="btn primary" style="width:100%">${reg?'Создать аккаунт':'Войти'}</button></div>
+  </form></div></div>`;
+}
+function shell(){
+  const tabs=[['calendar','Календарь'],['profile','Мои задачи'],['team','Команда'],['chat','Чат'],['stats','Статистика']];
+  return `<header><div class="brand">SMM-календарь</div>
+  <nav>${tabs.map(([k,v])=>`<button data-act="nav" data-v="${k}" class="${view===k?'on':''}">${v}</button>`).join('')}</nav>
+  <div class="who"><span class="nm">${esc(S.me.name)}</span><span class="badge ${isAdmin()?'admin':''}">${isAdmin()?'админ':'наблюдатель'}</span><button class="btn sm" data-act="logout">Выйти</button></div></header>
+  <main>${page()}</main>`;
+}
+function page(){
+  return ({calendar:calendarPage,profile:profilePage,team:teamPage,chat:chatPage,stats:statsPage})[view]();
+}
+
+function calendarPage(){
+  const y=cur.getFullYear(),mo=cur.getMonth(),off=(cur.getDay()+6)%7,start=new Date(y,mo,1-off),t=todayIso();
+  const by={};S.items.forEach(i=>(by[i.date]=by[i.date]||[]).push(i));
+  let cells='';
+  for(let k=0;k<42;k++){
+    const d=new Date(start.getFullYear(),start.getMonth(),start.getDate()+k),s=iso(d),list=by[s]||[];
+    if(k>=35&&d.getMonth()!==mo)break;
+    cells+=`<div class="cell ${d.getMonth()!==mo?'off':''} ${list.length?'has':''} ${s===t?'today':''} ${s===selDate?'sel':''}" data-act="day" data-date="${s}">
+      <span class="n">${d.getDate()}</span>
+      ${list.slice(0,3).map(i=>`<div class="chip t-${i.type}">${icon(i.status)}<span class="tx">${esc(i.title)}</span></div>`).join('')}
+      ${list.length>3?`<div class="more">ещё ${list.length-3}</div>`:''}</div>`;
+  }
+  const day=by[selDate]||[];
+  const dd=new Date(selDate+'T00:00:00').toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+  return `<div class="cal-wrap"><section>
+   <div class="cal-head"><button class="btn" data-act="prev">‹</button><h2>${monthName(cur)}</h2><button class="btn" data-act="next">›</button>
+   <button class="btn sm" data-act="today">Сегодня</button><span class="sp"></span>
+   ${isAdmin()?`<button class="btn gold" data-act="add" data-date="${selDate}">+ Добавить</button>`:''}</div>
+   <div class="wd">${['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].map(x=>`<div>${x}</div>`).join('')}</div>
+   <div class="grid">${cells}</div>
+   <div class="legend"><span><i style="background:var(--blue)"></i>Видео</span><span><i style="background:var(--gold)"></i>Пост</span><span><i style="background:#8FA2C8"></i>Задача</span>
+   <span>${icon('progress')} в процессе</span><span>${icon('done')} готово</span><span>без значка — ещё не начато</span></div>
+  </section>
+  <aside class="card day"><h3>${cap(dd)}</h3>
+   ${day.length?day.map(rowHTML).join(''):`<div class="empty">На этот день ничего не запланировано.</div>`}
+   ${isAdmin()?`<button class="btn" style="width:100%" data-act="add" data-date="${selDate}">+ Добавить на этот день</button>`:''}
+  </aside></div>`;
+}
+function rowHTML(i){
+  const nc=S.comments.filter(c=>c.itemId===i.id).length;
+  return `<button class="row t-${i.type}" data-act="open" data-id="${i.id}">
+   <div class="t">${icon(i.status,1)}<span>${esc(i.title)}</span></div>
+   <div class="m">${TYPES[i.type]} · ${esc(names(i))}<br><span class="${overdue(i)?'late':''}">дедлайн ${dm(i.deadline)}${overdue(i)?' — просрочено':''}</span>${nc?` · 💬 ${nc}`:''}</div></button>`;
+}
+
+function profilePage(){
+  const u=U(profileId)||S.me,mine=u.id===S.me.id;
+  const list=S.items.filter(i=>i.assignees.includes(u.id));
+  const open=list.filter(i=>i.status!=='done').sort((a,b)=>a.deadline.localeCompare(b.deadline));
+  const done=list.filter(i=>i.status==='done').sort((a,b)=>b.date.localeCompare(a.date));
+  return `<div class="pr"><div class="ava ${u.role==='admin'?'g':''}">${esc(ini(u.name))}</div>
+   <div><h2>${esc(u.name)}</h2><span class="muted">${POS[u.position]}</span> <span class="badge ${u.role==='admin'?'admin':''}">${u.role==='admin'?'админ':'наблюдатель'}</span></div></div>
+   <div class="card"><h3>В работе (${open.length})</h3><div style="margin-top:12px">${open.length?open.map(rowHTML).join(''):'<div class="empty">Открытых задач нет.</div>'}</div>
+   ${done.length?`<h3 class="sub">Готово (${done.length})</h3>${done.map(rowHTML).join('')}`:''}</div>
+   ${mine?`<div class="card" style="margin-top:18px;max-width:420px"><h3>Мой профиль</h3>
+    <form data-form="profile"><label>Имя</label><input name="name" required value="${esc(u.name)}">
+    <label>Новый пароль (оставьте пустым, если не меняете)</label><input name="password" type="password" autocomplete="new-password">
+    <div class="actions"><button class="btn primary">Сохранить</button></div></form></div>`:''}`;
+}
+function teamPage(){
+  return `<div class="grid3">${S.users.map(u=>{
+    const n=S.items.filter(i=>i.assignees.includes(u.id)&&i.status!=='done').length;
+    return `<div class="card person" data-act="profile" data-id="${u.id}"><div class="pr" style="margin:0"><div class="ava ${u.role==='admin'?'g':''}">${esc(ini(u.name))}</div>
+     <div><b>${esc(u.name)}</b><div class="muted">${POS[u.position]}</div><span class="badge ${u.role==='admin'?'admin':''}">${u.role==='admin'?'админ':'наблюдатель'}</span></div></div>
+     <div class="muted" style="margin-top:10px">Открытых задач: ${n}</div>
+     ${isAdmin()&&u.id!==S.me.id?`<button class="btn sm" style="margin-top:10px" data-act="role" data-id="${u.id}" data-role="${u.role==='admin'?'observer':'admin'}">${u.role==='admin'?'Сделать наблюдателем':'Сделать админом'}</button>`:''}</div>`}).join('')}</div>
+   <p class="muted" style="margin-top:16px">Нажмите на карточку, чтобы увидеть задачи человека. Новые коллеги регистрируются сами — им нужен код команды.</p>`;
+}
+function chatPage(){
+  return `<div class="card" style="max-width:720px"><h3 style="margin-bottom:10px">Общий чат команды</h3>
+  <div class="chat-list">${S.messages.length?S.messages.map(m=>{const u=U(m.userId),me=m.userId===S.me.id;
+   return `<div class="msg ${me?'mine':''}"><small>${esc(u?u.name:'—')} · ${when(m.at)}</small><div class="b">${esc(m.text)}</div></div>`}).join(''):'<div class="empty">Пока тихо. Напишите первое сообщение.</div>'}</div>
+  <form class="inline" data-form="chat"><textarea data-draft="chat" required maxlength="2000" placeholder="Сообщение для всей команды"></textarea><button class="btn primary">Отправить</button></form></div>`;
+}
+function calc(list){
+  const done=list.filter(i=>i.status==='done').length;
+  return{total:list.length,done,prog:list.filter(i=>i.status==='progress').length,late:list.filter(overdue).length,pct:list.length?Math.round(done/list.length*100):0};
+}
+function statsPage(){
+  const mk=cur.constructor===Date?todayIso().slice(0,7):'';
+  const all=statsPeriod==='month'?S.items.filter(i=>i.date.startsWith(mk)):S.items;
+  const tot=calc(all);
+  const label=statsPeriod==='month'?monthName(new Date()):'за всё время';
+  return `<div class="cal-head"><h2>Статистика</h2><span class="sp"></span>
+   <button class="btn ${statsPeriod==='month'?'primary':''}" data-act="period" data-p="month">Этот месяц</button><button class="btn ${statsPeriod==='all'?'primary':''}" data-act="period" data-p="all">Всё время</button></div>
+  <div class="stat"><div class="card"><div class="muted">Выпущено (${label})</div><div class="big">${tot.done} из ${tot.total}</div><div class="bar"><i style="width:${tot.pct}%"></i></div><div class="muted">${tot.pct}% готово</div></div>
+   ${Object.entries(TYPES).map(([k,v])=>{const c=calc(all.filter(i=>i.type===k));return `<div class="card"><div class="muted">${v}</div><div class="big">${c.done} из ${c.total}</div><div class="bar"><i style="width:${c.pct}%"></i></div></div>`}).join('')}
+   <div class="card"><div class="muted">В процессе</div><div class="big">${tot.prog}</div></div>
+   <div class="card"><div class="muted">Просрочено</div><div class="big" style="color:${tot.late?'var(--red)':'var(--blue)'}">${tot.late}</div></div></div>
+  <div class="card"><h3 style="margin-bottom:8px">По людям</h3><table><tr><th>Сотрудник</th><th>Должность</th><th>Готово</th><th>Всего</th><th>Просрочено</th></tr>
+  ${S.users.map(u=>{const c=calc(all.filter(i=>i.assignees.includes(u.id)));return `<tr><td>${esc(u.name)}</td><td>${POS[u.position]}</td><td>${c.done}</td><td>${c.total}</td><td class="${c.late?'late':''}">${c.late}</td></tr>`}).join('')}</table></div>`;
+}
+
+/* ---------- модальные окна ---------- */
+function renderModal(){
+  const el=$('#modal'),keep=el.querySelector('.modal')?.scrollTop||0;
+  if(!modal){el.innerHTML='';return}
+  if(modal.type==='item'){
+    const i=S.items.find(x=>x.id===modal.id);
+    if(!i){modal=null;el.innerHTML='';return}
+    el.innerHTML=itemModal(i);
+    el.querySelectorAll('[data-draft]').forEach(e=>e.value=drafts[e.dataset.draft]||'');
+    const m=el.querySelector('.modal');if(m)m.scrollTop=keep;
+  }
+}
+function itemModal(i){
+  const canStatus=isAdmin()||i.assignees.includes(S.me.id);
+  const cms=S.comments.filter(c=>c.itemId===i.id).sort((a,b)=>a.at-b.at);
+  const sec=(t,v)=>v?`<div class="sec"><h4>${t}</h4><div class="txt">${linkify(v)}</div></div>`:'';
+  return `<div class="modal" data-stop>
+   <div style="display:flex;gap:10px;justify-content:space-between"><div><span class="badge ${i.type==='post'?'admin':''}">${TYPES[i.type]}</span><h2>${esc(i.title)}</h2></div><button class="btn sm" data-act="close">Закрыть</button></div>
+   <div class="muted">Дата: ${dmy(i.date)} · ДедлаSйн: <span class="${overdue(i)?'late':''}">${dmy(i.deadline)}</span><br>Исполнители: ${esc(names(i))}</div>
+   <div class="statusbar">${Object.entries(ST).map(([k,v])=>`<button class="btn sm ${i.status===k?'on':''}" ${canStatus?`data-act="status" data-id="${i.id}" data-s="${k}"`:'disabled'}>${k!=='todo'?icon(k)+' ':''}${v}</button>`).join('')}</div>
+   ${sec('Технические задачи',i.tech)}${sec('Референс',i.reference)}${sec('Сценарий',i.script)}
+   ${isAdmin()?`<div class="actions" style="justify-content:flex-start"><button class="btn sm" data-act="edit" data-id="${i.id}">Редактировать</button><button class="btn sm danger" data-act="del" data-id="${i.id}">Удалить</button></div>`:''}
+   <div class="sec"><h4>Комментарии и правки (${cms.length})</h4>
+   ${cms.map(c=>`<div class="cm"><b>${esc(U(c.userId)?.name||'—')}</b><small>${when(c.at)}</small>${(c.userId===S.me.id||isAdmin())?`<button class="btn sm" style="float:right;border:0" data-act="delc" data-id="${c.id}" title="Удалить">✕</button>`:''}<p>${esc(c.text)}</p></div>`).join('')||'<div class="muted">Пока нет комментариев.</div>'}
+   <form class="inline" data-form="comment" data-id="${i.id}"><textarea data-draft="c-${i.id}" required maxlength="2000" placeholder="Заметка, правка, вопрос…"></textarea><button class="btn primary">Отправить</button></form></div></div>`;
+}
+function openForm(item,date){
+  const i=item||{type:'post',title:'',date,deadline:date,status:'todo',assignees:[],tech:'',reference:'',script:''};
+  $('#modal').innerHTML=`<div class="modal" data-stop><h2>${item?'Редактировать':'Новая запись'}</h2>
+  <form data-form="item" data-id="${item?item.id:''}">
+   <div class="two"><div><label>Тип</label><select name="type">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}" ${i.type===k?'selected':''}>${v}</option>`).join('')}</select></div>
+   <div><label>Статус</label><select name="status">${Object.entries(ST).map(([k,v])=>`<option value="${k}" ${i.status===k?'selected':''}>${v}</option>`).join('')}</select></div></div>
+   <label>Название</label><input name="title" required maxlength="200" value="${esc(i.title)}">
+   <div class="two"><div><label>Дата выхода / работы</label><input type="date" name="date" required value="${i.date}"></div>
+   <div><label>Дедлайн</label><input type="date" name="deadline" required value="${i.deadline}"></div></div>
+   <label>Кому назначено</label><div class="checks">${S.users.map(u=>`<label><input type="checkbox" name="as" value="${u.id}" ${i.assignees.includes(u.id)?'checked':''}>${esc(u.name)} <span class="muted">(${POS[u.position]})</span></label>`).join('')}</div>
+   <label>Технические задачи</label><textarea name="tech" rows="3">${esc(i.tech)}</textarea>
+   <label>Референс (текст или ссылки)</label><textarea name="reference" rows="2">${esc(i.reference)}</textarea>
+   <label>Сценарий</label><textarea name="script" rows="5">${esc(i.script)}</textarea>
+   <div class="actions"><button type="button" class="btn" data-act="close">Отмена</button><button class="btn primary">Сохранить</button></div></form></div>`;
+  modal={type:'form'};
+}
+
+/* ---------- события ---------- */
+document.addEventListener('input',e=>{if(e.target.dataset&&e.target.dataset.draft)drafts[e.target.dataset.draft]=e.target.value});
+document.addEventListener('click',e=>{
+  if(e.target.id==='modal'){modal=null;renderModal();return}
+  const el=e.target.closest('[data-act]');if(!el)return;
+  const d=el.dataset,a=d.act;
+  if(a==='auth'){authMode=d.m;render()}
+  else if(a==='nav'){view=d.v;if(view==='profile')profileId=S.me.id;render()}
+  else if(a==='profile'){profileId=d.id;view='profile';render()}
+  else if(a==='prev'){cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);render()}
+  else if(a==='next'){cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);render()}
+  else if(a==='today'){cur=new Date();cur.setDate(1);selDate=todayIso();render()}
+  else if(a==='day'){selDate=d.date;render()}
+  else if(a==='open'){modal={type:'item',id:d.id};renderModal()}
+  else if(a==='close'){modal=null;renderModal()}
+  else if(a==='add')openForm(null,d.date||selDate);
+  else if(a==='edit')openForm(S.items.find(i=>i.id===d.id));
+  else if(a==='status')act(()=>api('PUT','/api/items/'+d.id,{status:d.s}));
+  else if(a==='del'){if(confirm('Удалить запись вместе с комментариями?'))act(async()=>{await api('DELETE','/api/items/'+d.id);modal=null;renderModal()})}
+  else if(a==='delc')act(()=>api('DELETE','/api/comments/'+d.id));
+  else if(a==='role')act(()=>api('PUT',`/api/users/${d.id}/role`,{role:d.role}));
+  else if(a==='period'){statsPeriod=d.p;render()}
+  else if(a==='logout')api('POST','/api/logout').then(()=>{S={me:null,users:[],items:[],comments:[],messages:[]};sig='';modal=null;render()});
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();
+  const f=e.target,k=f.dataset.form,fd=new FormData(f),id=f.dataset.id;
+  if(k==='auth'){
+    const body=Object.fromEntries(fd);
+    api('POST','/api/'+authMode,body).then(()=>{sig='';view='calendar';return load()}).catch(x=>toast(x.message));
+  }else if(k==='item'){
+    const body=Object.fromEntries(fd);body.assignees=fd.getAll('as');
+    act(async()=>{await api(id?'PUT':'POST',id?'/api/items/'+id:'/api/items',body);selDate=body.date;
+      const [y,m]=body.date.split('-');cur=new Date(+y,+m-1,1);modal=null;renderModal()});
+  }else if(k==='comment'){
+    const key='c-'+id;act(async()=>{await api('POST',`/api/items/${id}/comments`,{text:fd.get('text')||drafts[key]});delete drafts[key]});
+  }else if(k==='chat'){
+    act(async()=>{await api('POST','/api/messages',{text:drafts.chat});delete drafts.chat});
+  }else if(k==='profile'){
+    act(async()=>{await api('PUT','/api/me',Object.fromEntries(fd));f.password.value='';toast('Сохранено')});
+  }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal){modal=null;renderModal()}});
+load().catch(()=>render());
+setInterval(()=>{if(S.me&&!document.hidden)load().catch(()=>{})},6000);
+</script>
+</body>
+</html>
